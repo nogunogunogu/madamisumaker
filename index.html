@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<title>TRPGシナリオ管理</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <section>
+        <h1>シナリオ管理</h1>
+        <input id="scenarioInput" placeholder="シナリオタイトル">
+        <button onclick="addScenario()">シナリオ作成</button>
+        <ul id="scenarioList"></ul>
+    </section>
+
+    <hr>
+
+    <div id="mainEditor" style="display: none;">
+        <h2 id="currentScenarioTitle" style="color: #4facfe;"></h2>
+
+        <section>
+            <h1>キャラクター管理</h1>
+            <input id="nameInput" placeholder="名前">
+            <input id="jobInput" placeholder="職業">
+            <input id="secretInput" placeholder="秘密">
+            <button onclick="addCharacter()">キャラ追加</button>
+            <ul id="characterList"></ul>
+        </section>
+
+        <hr>
+
+        <section>
+            <h1>事件タイムライン</h1>
+            <select id="timeInput"></select>
+            <select id="charSelect"></select>
+            <input id="eventInput" placeholder="出来事">
+            <button onclick="addEvent()">追加</button>
+            <ul id="timeline"></ul>
+        </section>
+
+        <section>
+            <h2>キャラ別タイムライン</h2>
+            <div id="characterTimelines"></div>
+        </section>
+    </div>
+
+    <script>
+        // ... (省略) ...
+    </script>
+</body>
+
+<h1>シナリオ管理</h1>
+<input id="scenarioInput" placeholder="シナリオタイトル">
+<button onclick="addScenario()">シナリオ作成</button>
+<ul id="scenarioList"></ul>
+
+<hr>
+
+<div id="mainEditor" style="display: none;">
+    <h2 id="currentScenarioTitle"></h2> <h1>キャラクター管理</h1>
+    <input id="nameInput" placeholder="名前">
+    <input id="jobInput" placeholder="職業">
+    <input id="secretInput" placeholder="秘密">
+    <button onclick="addCharacter()">キャラ追加</button>
+    <ul id="characterList"></ul>
+
+    <hr>
+
+    <h1>事件タイムライン</h1>
+    <select id="timeInput"></select>
+    <select id="charSelect"></select>
+    <input id="eventInput" placeholder="出来事">
+    <button onclick="addEvent()">追加</button>
+    <ul id="timeline"></ul>
+
+    <h2>キャラ別タイムライン</h2>
+    <div id="characterTimelines"></div>
+</div>
+
+
+<h1>キャラクター管理</h1>
+
+<input id="nameInput" placeholder="名前">
+<input id="jobInput" placeholder="職業">
+<input id="secretInput" placeholder="秘密">
+
+<button onclick="addCharacter()">キャラ追加</button>
+
+<ul id="characterList"></ul>
+
+<hr>
+
+<h1>事件タイムライン</h1>
+
+<select id="timeInput"></select>
+<select id="charSelect"></select>
+<input id="eventInput" placeholder="出来事">
+
+<button onclick="addEvent()">追加</button>
+
+<ul id="timeline"></ul>
+<h2>キャラ別タイムライン</h2>
+
+<div id="characterTimelines"></div>
+
+<script>
+
+let scenarios = JSON.parse(localStorage.getItem("scenarios")) || {};
+let currentScenario = null;
+
+let characters = [];
+let events = [];
+
+function addCharacter(){
+
+  const name = document.getElementById("nameInput").value;
+  const job = document.getElementById("jobInput").value;
+  const secret = document.getElementById("secretInput").value;
+
+  const color = "#" + Math.floor(Math.random()*16777215).toString(16);
+
+characters.push({
+  name:name,
+  job:job,
+  secret:secret,
+  color:color
+});
+
+  document.getElementById("nameInput").value="";
+  document.getElementById("jobInput").value="";
+  document.getElementById("secretInput").value="";
+
+  save();
+
+  renderCharacters();
+
+}
+
+function deleteScenario(name){
+
+  delete scenarios[name];
+
+  if(currentScenario === name){
+    currentScenario = null;
+    characters = [];
+    events = [];
+  }
+
+  saveScenarios();
+  renderScenarios();
+
+}
+
+function renderCharacters(){
+
+  const list = document.getElementById("characterList");
+  list.innerHTML = "";
+
+  const select = document.getElementById("charSelect");
+  select.innerHTML = "";
+
+  characters.forEach((char,index)=>{
+
+    const li = document.createElement("li");
+
+    li.innerHTML =
+      "<span style='color:"+char.color+"'>" +
+      char.name +
+      "</span> | " +
+      char.job +
+      " | " +
+      char.secret;
+
+
+    const del = document.createElement("button");
+    del.textContent="❌";
+
+    del.onclick=()=>{
+      characters.splice(index,1);
+      save();
+      renderCharacters();
+    };
+
+    li.appendChild(del);
+    list.appendChild(li);
+
+    const option=document.createElement("option");
+    option.value=char.name;
+    option.textContent=char.name;
+    select.appendChild(option);
+
+  });
+
+}
+
+function addEvent(){
+
+  const time=document.getElementById("timeInput").value;
+  const char=document.getElementById("charSelect").value;
+  const text=document.getElementById("eventInput").value;
+
+  events.push({
+    time:time,
+    character:char,
+    text:text
+  });
+
+  document.getElementById("timeInput").value="";
+  document.getElementById("eventInput").value="";
+
+  save();
+  renderEvents();
+}
+
+function renderCharacterTimelines(){
+
+  const container = document.getElementById("characterTimelines");
+  container.innerHTML="";
+
+  characters.forEach(char=>{
+
+    const title = document.createElement("h3");
+    title.innerHTML =
+  "<span style='color:"+char.color+"'>" +
+  char.name +
+  "</span>";
+
+    container.appendChild(title);
+
+    const ul = document.createElement("ul");
+
+    events
+      .filter(e=>e.character===char.name)
+      .sort((a,b)=>a.time.localeCompare(b.time))
+      .forEach(event=>{
+
+        const li=document.createElement("li");
+
+        li.textContent = event.time + " " + event.text;
+
+        ul.appendChild(li);
+
+      });
+
+    container.appendChild(ul);
+
+  });
+
+
+}
+
+function renderEvents(){
+
+
+
+
+ events.sort((a,b)=>a.time.localeCompare(b.time));
+  const list=document.getElementById("timeline");
+ 
+  list.innerHTML="";
+
+  events.forEach((e,index)=>{
+
+    const li=document.createElement("li");
+    li.textContent = e.time + " | " + e.character + " | " + e.text;
+
+    const del=document.createElement("button");
+    del.textContent="❌";
+
+    del.onclick=()=>{
+      events.splice(index,1);
+      save();
+      renderEvents();
+    };
+
+    li.appendChild(del);
+    list.appendChild(li);
+
+  });
+
+  renderCharacterTimelines();
+
+}
+
+function save(){
+
+  if(!currentScenario) return;
+
+  scenarios[currentScenario].characters = characters;
+  scenarios[currentScenario].events = events;
+
+  saveScenarios();
+
+}
+
+function saveScenarios(){
+
+  localStorage.setItem("scenarios",JSON.stringify(scenarios));
+
+}
+
+generateTimes();
+if(currentScenario){
+  renderCharacters();
+  renderEvents();
+}
+
+function generateTimes(){
+
+  const select = document.getElementById("timeInput");
+
+  for(let h=0; h<24; h++){
+
+    for(let m=0; m<60; m+=15){
+
+      const hour = String(h).padStart(2,"0");
+      const min = String(m).padStart(2,"0");
+
+      const option = document.createElement("option");
+
+      option.value = hour + ":" + min;
+      option.textContent = hour + ":" + min;
+
+      select.appendChild(option);
+
+    }
+
+  }
+
+}
+
+function addScenario(){
+
+  const title = document.getElementById("scenarioInput").value;
+
+  if(!title) return;
+
+  scenarios[title] = {
+    characters:[],
+    events:[]
+  };
+
+  document.getElementById("scenarioInput").value="";
+
+  saveScenarios();
+  renderScenarios();
+
+}
+
+function loadScenario(name){
+    currentScenario = name;
+
+    // データの読み込み
+    characters = scenarios[name].characters || [];
+    events = scenarios[name].events || [];
+
+    // 表示の切り替え
+    const editor = document.getElementById("mainEditor");
+    editor.style.display = "block"; // 隠していたエディタを表示
+    
+    document.getElementById("currentScenarioTitle").textContent = "編集中のシナリオ: " + name;
+
+    renderCharacters();
+    renderEvents();
+}
+
+function deleteScenario(name){
+    if(!confirm(name + " を削除してもよろしいですか？")) return; // 間違えて消さないように確認
+
+    delete scenarios[name];
+
+    if(currentScenario === name){
+        currentScenario = null;
+        characters = [];
+        events = [];
+        document.getElementById("mainEditor").style.display = "none"; // 画面を隠す
+    }
+
+    saveScenarios();
+    renderScenarios();
+}
+
+function renderScenarios(){
+
+  const list = document.getElementById("scenarioList");
+  list.innerHTML="";
+
+  Object.keys(scenarios).forEach(name=>{
+
+    const li = document.createElement("li");
+
+    const btn = document.createElement("button");
+    btn.textContent = name;
+
+    btn.onclick = ()=>{
+      loadScenario(name);
+    };
+
+    const del = document.createElement("button");
+    del.textContent="❌";
+
+    del.onclick = ()=>{
+      deleteScenario(name);
+    };
+
+    li.appendChild(btn);
+    li.appendChild(del);
+
+    list.appendChild(li);
+
+  });
+
+}
+
+renderScenarios();
+
+</script>
+
+</body>
+</html>

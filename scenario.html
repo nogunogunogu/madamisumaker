@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>シナリオ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<h1 id="scenarioTitle">シナリオ</h1>
+
+<h2>キャラクター</h2>
+
+<input id="name" placeholder="名前">
+<input id="job" placeholder="職業">
+<button onclick="addCharacter()">追加</button>
+
+<ul id="charList"></ul>
+
+<h2>行動タイムライン</h2>
+
+<select id="time"></select>
+<input id="event" placeholder="行動">
+<button onclick="addEvent()">追加</button>
+
+<ul id="timeline"></ul>
+
+<script src="scenario.js"></script>
+
+</body>
+</html>
